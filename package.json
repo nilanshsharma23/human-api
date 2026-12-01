@@ -1,0 +1,20 @@
+{
+  "name": "human-api",
+  "module": "index.js",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "bun check",
+    "start": "bun run index.js",
+    "dev": "bun --watch index.js"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "@slack/bolt": "^5.1.0"
+  }
+}
