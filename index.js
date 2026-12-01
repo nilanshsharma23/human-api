@@ -13,7 +13,7 @@ app.use(async ({ body, next }) => {
 
 const QUESTION = "What is the meaning of life?";
 
-app.action(/^answer_(yes|no)&/, async ({ ack, body, action, client }) => {
+app.action(/^answer_(yes|no)$/, async ({ ack, body, action, client }) => {
   await ack();
 
   const answer = action.action_id === "answer_yes" ? "Yes" : "No";
