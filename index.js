@@ -9,7 +9,7 @@ const db = new Database("human-api.db");
 const createTableQuery = await Bun.file("create_table.sql").text();
 db.run(createTableQuery);
 
-const getQuestion = db.prepare("SELECT * FROM questions WHERE id = ?");
+const getQuestion = db.prepare("SELECT * FROM questions WHERE id=?");
 const insertQuestion = db.prepare(
   "INSERT INTO QUESTIONS (id, question, api_key, channel, ts, created_at) VALUES (?,?,?,?,?,?)",
 );
@@ -182,18 +182,14 @@ api.post("/ask", async (req, res) => {
 });
 
 api.get("/ask/:id", (req, res) => {
-  console.log("232");
   const q = getQuestion.get(req.params.id);
-  console.log(q);
+  if (!q) return res.status(404).json({ error: "question not found" });
 
-  if (!q) return res.status(404).json({ error: "not found" });
   const wait = Math.min(Number(req.query.wait) || 0, 60);
-
-  if (q.status !== "pending" || wait === 0) return;
+  if (q.status !== "pending" || wait === 0) return res.json(publicQuestion(q));
 
   const done = (fresh) => {
     clearTimeout(timer);
-    console.log("hi");
     res.json(publicQuestion(fresh));
   };
 
@@ -203,7 +199,6 @@ api.get("/ask/:id", (req, res) => {
 
   const timer = setTimeout(() => {
     set.delete(done);
-    console.log("hi1");
     res.json(publicQuestion(getQuestion.get(q.id)));
   }, wait * 1000);
 
