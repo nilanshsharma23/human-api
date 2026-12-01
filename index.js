@@ -1,4 +1,32 @@
 import { App } from "@slack/bolt";
+import { Database } from "bun:sqlite";
+import express from "express";
+import { Queries } from "./database";
+import { randomUUIDv5, randomUUIDv7 } from "bun";
+
+const db = new Database("human-api.db");
+
+const createTableQuery = await Bun.file("create_table.sql").text();
+db.run(createTableQuery);
+
+const getQuestion = db.prepare("SELECT * FROM questions WHERE id = ?");
+const insertQuestion = db.prepare(
+  "INSERT INTO QUESTIONS (id, question, api_key, channel, ts, created_at) VALUES (?,?,?,?,?,?)",
+);
+const answerQuestion = db.prepare(
+  `UPDATE questions SET status='answered', answer=?, answered_by=?, answered_at=? WHERE id=? AND status='pending'`,
+);
+const expireQuestion = db.prepare(
+  `UPDATE questions SET status='expired' WHERE id=? AND status='pending'`,
+);
+
+const waiters = new Map();
+
+function notify(id) {
+  const q = getQuestion.get(id);
+  for (const fn of waiters.get(id) ?? []) fn(q);
+  waiters.delete(id);
+}
 
 const app = new App({
   token: process.env.SLACK_BOT_TOKEN,
@@ -6,67 +34,187 @@ const app = new App({
   socketMode: true,
 });
 
-app.use(async ({ body, next }) => {
-  console.log("incoming:", body?.type);
-  await next();
-});
+const questionBlocks = (id, text) => [
+  { type: "section", text: { type: "plain_text", text: text, emoji: true } },
+  {
+    type: "actions",
+    elements: [
+      {
+        type: "button",
+        text: { type: "plain_text", text: "✅ Yes" },
+        style: "primary",
+        action_id: "answer_yes",
+        value: id,
+      },
+      {
+        type: "button",
+        text: { type: "plain_text", text: "❌ No" },
+        style: "danger",
+        action_id: "answer_no",
+        value: id,
+      },
+    ],
+  },
+];
 
-const QUESTION = "What is the meaning of life?";
+const resolvedBlocks = (text, label) => [
+  { type: "section", text: { type: "plain_text", text: text, emoji: true } },
+  { type: "context", elements: [{ type: "mrkdwn", text: label }] },
+];
 
 app.action(/^answer_(yes|no)$/, async ({ ack, body, action, client }) => {
   await ack();
+  const id = action.value;
+  const answer = action.action_id === "answer_yes" ? "yes" : "no";
+  const user = body.user.id;
 
-  const answer = action.action_id === "answer_yes" ? "Yes" : "No";
+  const res = answerQuestion.run(answer, user, Date.now(), id);
+  if (res.changes === 0) return; // already answered or expired
 
-  console.log(`Got "${answer}" from ${body.user.id}`);
-
+  const q = getQuestion.get(id);
   await client.chat.update({
-    channel: body.channel?.id,
-    ts: body.message.ts,
-    text: QUESTION,
-    blocks: [
-      { type: "section", text: { type: "plain_text", text: QUESTION } },
-      {
-        type: "context",
-        elements: [
-          {
-            type: "mrkdwn",
-            text: `*${answer}*, answered by <@${body.user.id}>`,
-          },
-        ],
-      },
-    ],
+    channel: q.channel,
+    ts: q.ts,
+    text: q.question,
+    blocks: resolvedBlocks(
+      q.question,
+      `${answer === "yes" ? "✅ *Yes*" : "❌ *No*"}, answered by <@${user}>`,
+    ),
+  });
+  notify(id);
+});
+
+const expireLater = async (id, ms) => {
+  setTimeout(async () => {
+    if (expireQuestion.run(id).changes === 0) return;
+
+    const q = getQuestion.get(id);
+
+    try {
+      await app.client.chat.update({
+        channel: q.channel,
+        ts: q.ts,
+        text: q.question,
+        blocks: resolvedBlocks(
+          q.question,
+          "⌛ Expired, nobody answered in time.",
+        ),
+      });
+    } catch (e) {
+      console.error("expire update failed", e.data?.error ?? e);
+    }
+    notify(id);
+  }, ms);
+};
+
+const api = express();
+api.use(express.json());
+
+const KEYS = new Set(
+  (process.env.API_KEYS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+);
+
+api.use((req, res, next) => {
+  if (req.path === "/" || req.path === "/health") {
+    return next();
+  }
+
+  const key = (req.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+
+  if (!KEYS.has(key)) return res.status(401).json({ error: "invalid api key" });
+
+  req.apiKey = key;
+  next();
+});
+
+const publicQuestion = (q) => ({
+  id: q.id,
+  question: q.question,
+  status: q.status,
+  answer: q.answer,
+  answered_by: q.answered_by,
+});
+
+api.get("/health", (_, res) => res.json({ ok: true }));
+
+api.post("/ask", async (req, res) => {
+  const { question, timeout = 60 } = req.body ?? {};
+
+  if (
+    typeof question !== "string" ||
+    !question.trim() ||
+    question.length > 280
+  ) {
+    return res
+      .status(400)
+      .json({ error: "question must be a string, 1-280 chars" });
+  }
+
+  const ttl = Math.min(Math.max(Number(timeout) || 60, 5), 600);
+  const id = randomUUIDv7().slice(0, 8);
+
+  try {
+    const msg = await app.client.chat.postMessage({
+      channel: process.env.SLACK_CHANNEL_ID,
+      text: question,
+      blocks: questionBlocks(id, question.trim()),
+    });
+
+    insertQuestion.run(
+      id,
+      question.trim(),
+      req.apiKey,
+      msg.channel,
+      msg.ts,
+      Date.now(),
+    );
+    expireLater(id, ttl * 1000);
+    res.status(201).json({ id, status: "pending" });
+  } catch (e) {
+    console.error(e.data?.error ?? e);
+    res
+      .status(502)
+      .json({ error: "failed to post to slack", detail: e.data?.error });
+  }
+});
+
+api.get("/ask/:id", (req, res) => {
+  console.log("232");
+  const q = getQuestion.get(req.params.id);
+  console.log(q);
+
+  if (!q) return res.status(404).json({ error: "not found" });
+  const wait = Math.min(Number(req.query.wait) || 0, 60);
+
+  if (q.status !== "pending" || wait === 0) return;
+
+  const done = (fresh) => {
+    clearTimeout(timer);
+    console.log("hi");
+    res.json(publicQuestion(fresh));
+  };
+
+  const set = waiters.get(q.id) ?? new Set();
+  set.add(done);
+  waiters.set(q.id, set);
+
+  const timer = setTimeout(() => {
+    set.delete(done);
+    console.log("hi1");
+    res.json(publicQuestion(getQuestion.get(q.id)));
+  }, wait * 1000);
+
+  req.on("close", () => {
+    clearTimeout(timer);
+    set.delete(done);
   });
 });
 
 await app.start();
-console.log("Connected to Slack");
-
-await app.client.chat.postMessage({
-  channel: process.env.SLACK_CHANNEL_ID,
-  text: QUESTION,
-  blocks: [
-    { type: "section", text: { type: "plain_text", text: QUESTION } },
-    {
-      type: "actions",
-      elements: [
-        {
-          type: "button",
-          text: { type: "plain_text", emoji: true, text: "Yes" },
-          action_id: "answer_yes",
-          style: "primary",
-          value: "q1",
-        },
-        {
-          type: "button",
-          text: { type: "plain_text", emoji: true, text: "No" },
-          action_id: "answer_no",
-          style: "danger",
-          value: "q1",
-        },
-      ],
-    },
-  ],
-});
-
-console.log("Question Sent.");
+const port = process.env.PORT ?? 3000;
+api.listen(port, () =>
+  console.log(`Human API listening on :${port}, Slack connected`),
+);
