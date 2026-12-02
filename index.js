@@ -1,8 +1,7 @@
 import { App } from "@slack/bolt";
 import { Database } from "bun:sqlite";
 import express from "express";
-import { Queries } from "./database";
-import { randomUUIDv5, randomUUIDv7 } from "bun";
+import { randomUUIDv7 } from "bun";
 
 const db = new Database("human-api.db");
 
@@ -69,7 +68,7 @@ app.action(/^answer_(yes|no)$/, async ({ ack, body, action, client }) => {
   const user = body.user.id;
 
   const res = answerQuestion.run(answer, user, Date.now(), id);
-  if (res.changes === 0) return; // already answered or expired
+  if (res.changes === 0) return;
 
   const q = getQuestion.get(id);
   await client.chat.update({
@@ -171,6 +170,7 @@ api.post("/ask", async (req, res) => {
       msg.ts,
       Date.now(),
     );
+
     expireLater(id, ttl * 1000);
     res.status(201).json({ id, status: "pending" });
   } catch (e) {
