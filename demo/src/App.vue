@@ -43,7 +43,7 @@ const askQuestion = async () => {
       headers,
       body: JSON.stringify({
         question: message.value,
-        timeout: 60,
+        timeout: 30,
       }),
     })
 
