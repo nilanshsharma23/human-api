@@ -97,8 +97,13 @@ const askQuestion = async () => {
     <div v-if="loading" class="text-xl flex flex-row gap-2 items-center justify-center">
       <WaveSpinner /> Waiting for a response...
     </div>
-    <div v-if="answer && answer.length !== 0 && status == 'answered'" class="text-xl">
-      The answer to your question was {{ capitalize(answer) }}, answered by a real Hack Clubber!
+    <div
+      v-if="answer && answer.length !== 0 && status == 'answered'"
+      class="text-xl flex flex-row gap-2"
+    >
+      The answer to your question was
+      <div class="font-bold">{{ capitalize(answer) }},</div>
+      answered by a real Hack Clubber!
     </div>
     <div v-if="status == 'expired'" class="text-xl">No one answered your question, sorry!</div>
     <div v-if="status == 'profane'" class="text-xl">
