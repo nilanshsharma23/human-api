@@ -109,7 +109,7 @@ const expireLater = async (id, ms) => {
 const api = express();
 api.use(cors());
 api.use(express.json());
-api.use(express.static("public"));
+api.use(express.static("demo/dist"));
 
 const KEYS = new Set(
   (process.env.API_KEYS ?? "")
