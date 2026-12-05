@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import WaveSpinner from './WaveSpinner.vue'
+import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from 'obscenity'
 
 const message = ref('')
 const loading = ref(false)
@@ -11,7 +12,14 @@ const capitalize = (t) => {
   return t[0].toUpperCase() + t.slice(1)
 }
 
+const matcher = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers })
+
 const askQuestion = async () => {
+  if (matcher.hasMatch(message.value)) {
+    status.value = 'profane'
+    return
+  }
+
   const url = 'https://api.human-api.hackclub.app/ask'
   const headers = {
     Authorization: `Bearer ${import.meta.env.VITE_API_KEY}`,
@@ -93,6 +101,9 @@ const askQuestion = async () => {
       The answer to your question was {{ capitalize(answer) }}, answered by a real Hack Clubber!
     </div>
     <div v-if="status == 'expired'" class="text-xl">No one answered your question, sorry!</div>
+    <div v-if="status == 'profane'" class="text-xl">
+      Your text contains profanity, which isn't allowed in Hack Club.
+    </div>
   </div>
 </template>
 
