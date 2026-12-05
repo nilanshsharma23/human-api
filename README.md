@@ -7,6 +7,7 @@ Slack Bot + API where the backend is a Hack Clubber!
 1. **Ask** - `POST /ask` generates a UUID, posts a message with Yes/No buttons to the Slack channel (`#human-api` for Hack Club), saves the question in SQLite, and returns the ID in the same request.
 2. **Answer.** - Someone in the channel clicks either of the choices. Slack sends the click to the bot over a Socket Mode websocket. The bot records the answer, edits the message to show who answered, and wakes any requests waiting on that question.
 3. **Fetch.** The caller calls `GET /ask/:id?wait=30`. The server holds the request open (long-polling) and responds the moment the click arrives, or after `wait` seconds if nobody has answered.
+4. **Expire.** If nobody answers before the question's `timeout`, it is marked `expired` and the Slack message is updated so nobody clicks a dead question.
 
 ### First click wins
 
@@ -38,7 +39,7 @@ curl -H "Authorization: Bearer devkey123" \
 | HTTP API | Express |
 | Slack | `@slack/bolt` in Socket Mode |
 | Storage | SQLite (`bun:sqlite`) |
-| Hosting | Hack Club Nest (hopefully)| 
+| Hosting | Hack Club Nest | 
 
 ## Project structure
 

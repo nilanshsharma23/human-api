@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import WaveSpinner from './WaveSpinner.vue'
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from 'obscenity'
+import image from './images/demo.png'
 
 const message = ref('')
 const loading = ref(false)
@@ -17,6 +18,11 @@ const matcher = new RegExpMatcher({ ...englishDataset.build(), ...englishRecomme
 const askQuestion = async () => {
   if (matcher.hasMatch(message.value)) {
     status.value = 'profane'
+    return
+  }
+
+  if (message.value.length > 280) {
+    status.value = 'error'
     return
   }
 
@@ -61,15 +67,33 @@ const askQuestion = async () => {
 </script>
 
 <template>
-  <a href="https://hackclub.com/"
-    ><img
-      style="top: 0; border: 0; width: 128px; z-index: 999"
-      src="https://assets.hackclub.com/flag-orpheus-left.svg"
-      alt="Hack Club"
-  /></a>
+  <nav class="w-full flex flex-row items-center justify-between">
+    <a href="https://hackclub.com/"
+      ><img
+        style="border: 0; width: 128px; z-index: 999"
+        src="https://assets.hackclub.com/flag-orpheus-left.svg"
+        target="_blank"
+        rel="noopener noreferrer"
+        alt="Hack Club"
+    /></a>
+    <a
+      href="https://github.com/nilanshsharma23/human-api"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="text-xl mr-4 hover:underline"
+      >GitHub</a
+    >
+  </nav>
+
   <div class="flex flex-col gap-8 p-4 w-screen items-center justify-center">
     <div class="flex flex-col items-center justify-center">
-      <div class="text-5xl font-title">Human API</div>
+      <a
+        href="https://github.com/nilanshsharma23/human-api"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-5xl hover:underline font-title"
+        >Human API</a
+      >
       <div class="text-2xl flex flex-row gap-2">
         An API where a
         <div class="text-hc-red font-bold">Hack Clubber</div>
@@ -79,6 +103,9 @@ const askQuestion = async () => {
     <div
       class="flex flex-col gap-2 items-start w-full xl:px-64 md:px-16 sm:px-8 px-4 justify-center"
     >
+      <div class="text-lg text-center">
+        Ask a yes/no question, and a Hack Clubber will provide you with the answer!
+      </div>
       <textarea
         class="bg-hc-surface p-4 text-lg rounded-xl border-2 w-full border-hc-border"
         v-model="message"
@@ -94,7 +121,7 @@ const askQuestion = async () => {
         </button>
       </div>
     </div>
-    <div v-if="loading" class="text-xl flex flex-row gap-2 items-center justify-center">
+    <div v-if="loading" class="text-xl inline items-center justify-center">
       <WaveSpinner /> Waiting for a response...
     </div>
     <div
@@ -109,7 +136,61 @@ const askQuestion = async () => {
     <div v-if="status == 'profane'" class="text-xl">
       Your text contains profanity, which isn't allowed in Hack Club.
     </div>
+    <div v-if="status == 'error'" class="text-xl">Your question has more than 280 characters.</div>
   </div>
+  <br />
+  <div class="w-screen xl:px-64 md:px-16 sm:px-8 px-4">
+    <div
+      class="flex flex-col items-start gap-6 bg-hc-surface border-2 border-hc-border rounded-xl justify-start py-6 px-4"
+    >
+      <div class="font-title text-3xl">How does it work?</div>
+      <div class="flex flex-col w-full gap-2">
+        <div class="inline text-lg gap-2">
+          <div class="font-bold font-title">Step 1:</div>
+          An api request is sent to
+          <code class="a?wait=6bg-hc-surface-hover">https://api.human-api.hackclub.com</code>
+        </div>
+        <code class="bg-hc-surface-hover text-md px-3 py-4 rounded-md">
+          curl -X POST https://api.human-api.hackclub.app/ask \ <br />
+          -H "Authorization: Bearer YOUR_API_KEY" \ <br />
+          -H "Content-Type: application/json" \ <br />
+          -d '{"question":"Your Question Here"}'
+        </code>
+        <div class="text-lg">This returns an ID and a status, in the following format -</div>
+        <code class="bg-hc-surface-hover text-md px-3 py-4 rounded-md">
+          { id: "a1b2c3d4", status: "pending" }
+        </code>
+      </div>
+      <div class="flex flex-col w-full gap-2">
+        <div class="inline text-lg gap-2">
+          <div class="font-bold font-title">Step 2:</div>
+          An question is sent to
+          <code class="bg-hc-surface-hover">#human-api</code> on the Hack Club slack.
+        </div>
+        <img :src="image" class="rounded-md" alt="" />
+      </div>
+      <div class="flex flex-col w-full gap-2">
+        <div class="text-lg gap-2 inline">
+          <div class="font-title font-bold">Step 3:</div>
+          A Hack Clubber responds to the question by clicking either of the buttons, which is
+          captured by another api request.
+        </div>
+        <code class="bg-hc-surface-hover text-md px-3 py-4 rounded-md">
+          curl -H "Authorization: Bearer YOUR_API_KEY"
+          "https://api.human-api.hackclub.app/ask/a1b2c3d4?wait=60"
+        </code>
+        <div class="text-lg">This returns the response, answered by a human!!</div>
+        <code class="bg-hc-surface-hover text-md px-3 py-4 rounded-md">
+          200 -> { id, question, status: "pending" | "answered" | "expired", answer: "yes" | "no" |
+          null, answered_by } <br />
+          404 -> { error: "not found" } <br />
+          401 -> { error: "invalid api key" }
+        </code>
+      </div>
+    </div>
+  </div>
+  <footer class="flex items-center w-full justify-center p-4 flex-wrap gap-1">
+    Made with ❤️ by
+    <a href="https://nilanshsharma.org" class="font-bold text-hc-red hover:underline">nilu</a>
+  </footer>
 </template>
-
-<style scoped></style>
