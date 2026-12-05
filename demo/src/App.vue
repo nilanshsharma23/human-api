@@ -1,17 +1,25 @@
 <script setup>
 import { ref } from 'vue'
+import WaveSpinner from './WaveSpinner.vue'
 
 const message = ref('')
 const loading = ref(false)
+const answer = ref('')
+const status = ref('')
 
-console.log(import.meta.env.VITE_API_KEY)
+const capitalize = (t) => {
+  return t[0].toUpperCase() + t.slice(1)
+}
 
 const askQuestion = async () => {
-  const url = 'https://api.human-api.hackclub.app/health'
+  const url = 'https://api.human-api.hackclub.app/ask'
   const headers = {
     Authorization: `Bearer ${import.meta.env.VITE_API_KEY}`,
     'Content-Type': 'application/json',
   }
+
+  answer.value = ''
+  status.value = ''
 
   try {
     loading.value = true
@@ -30,11 +38,12 @@ const askQuestion = async () => {
     }
 
     const data = await response.json()
-    console.log(data)
 
-    const answerResponse = await fetch(`${url}/${data['id']}?wait=30`, headers)
+    const answerResponse = await fetch(`${url}/${data['id']}?wait=30`, { headers })
     const answerData = await answerResponse.json()
-    console.log(answerData)
+
+    answer.value = answerData['answer']
+    status.value = answerData['status']
   } catch (e) {
     console.error(e.message)
   } finally {
@@ -77,7 +86,13 @@ const askQuestion = async () => {
         </button>
       </div>
     </div>
-    <div v-if="loading" class="text-xl">Loading</div>
+    <div v-if="loading" class="text-xl flex flex-row gap-2 items-center justify-center">
+      <WaveSpinner /> Waiting for a response...
+    </div>
+    <div v-if="answer && answer.length !== 0 && status == 'answered'" class="text-xl">
+      The answer to your question was {{ capitalize(answer) }}, answered by a real Hack Clubber!
+    </div>
+    <div v-if="status == 'expired'" class="text-xl">No one answered your question, sorry!</div>
   </div>
 </template>
 

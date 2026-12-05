@@ -1,7 +1,6 @@
 import { App } from "@slack/bolt";
 import { Database } from "bun:sqlite";
 import express from "express";
-import { randomUUIDv7 } from "bun";
 import cors from "cors";
 
 const db = new Database("human-api.db");
@@ -156,7 +155,7 @@ api.post("/ask", async (req, res) => {
   }
 
   const ttl = Math.min(Math.max(Number(timeout) || 60, 5), 600);
-  const id = randomUUIDv7().slice(0, 8);
+  const id = crypto.randomUUID().slice(0, 8);
 
   try {
     const msg = await app.client.chat.postMessage({
