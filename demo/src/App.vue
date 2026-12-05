@@ -2,6 +2,45 @@
 import { ref } from 'vue'
 
 const message = ref('')
+const loading = ref(false)
+
+console.log(import.meta.env.VITE_API_KEY)
+
+const askQuestion = async () => {
+  const url = 'https://api.human-api.hackclub.app/health'
+  const headers = {
+    Authorization: `Bearer ${import.meta.env.VITE_API_KEY}`,
+    'Content-Type': 'application/json',
+  }
+
+  try {
+    loading.value = true
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        question: message.value,
+        timeout: 60,
+      }),
+    })
+
+    if (!response.ok) {
+      throw new Error(`Response status: ${response.status}`)
+    }
+
+    const data = await response.json()
+    console.log(data)
+
+    const answerResponse = await fetch(`${url}/${data['id']}?wait=30`, headers)
+    const answerData = await answerResponse.json()
+    console.log(answerData)
+  } catch (e) {
+    console.error(e.message)
+  } finally {
+    loading.value = false
+  }
+}
 </script>
 
 <template>
@@ -15,9 +54,9 @@ const message = ref('')
     <div class="flex flex-col items-center justify-center">
       <div class="text-5xl font-title">Human API</div>
       <div class="text-2xl flex flex-row gap-2">
-        Ask a
+        An API where a
         <div class="text-hc-red font-bold">Hack Clubber</div>
-        any question!
+        is the backend!
       </div>
     </div>
     <div
@@ -31,12 +70,14 @@ const message = ref('')
       <div class="flex flex-row items-center justify-between w-full">
         <div class="text-lg text-hc-muted">{{ message.length }} / 280</div>
         <button
+          @click="askQuestion"
           class="bg-hc-red hover:bg-hc-red-light cursor-pointer w-32 py-2 font-bold text-lg rounded-lg"
         >
           Ask!
         </button>
       </div>
     </div>
+    <div v-if="loading" class="text-xl">Loading</div>
   </div>
 </template>
 

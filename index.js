@@ -2,6 +2,7 @@ import { App } from "@slack/bolt";
 import { Database } from "bun:sqlite";
 import express from "express";
 import { randomUUIDv7 } from "bun";
+import cors from "cors";
 
 const db = new Database("human-api.db");
 
@@ -107,7 +108,9 @@ const expireLater = async (id, ms) => {
 };
 
 const api = express();
+api.use(cors());
 api.use(express.json());
+api.use(express.static("public"));
 
 const KEYS = new Set(
   (process.env.API_KEYS ?? "")
