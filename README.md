@@ -17,6 +17,10 @@ If two people click at the same time, only one update succeeds. The other gets z
 
 Open requests are kept in an in-memory map (`id -> set of callbacks`). A click or an expiry calls `notify(id)`, which reads the row and responds to every waiting request. Disconnected callers are cleaned up on `close`. Because the API and the bot share one process, this needs no queue or pub/sub.
 
+## Demo
+
+[Check out the demo here](https://human-api.hackclub.app)
+
 ## Examples
 
 ```bash
