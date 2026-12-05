@@ -121,7 +121,7 @@ const askQuestion = async () => {
         </button>
       </div>
     </div>
-    <div v-if="loading" class="text-xl inline items-center justify-center">
+    <div v-if="loading" class="text-xl flex flex-row gap-2 items-center justify-center">
       <WaveSpinner /> Waiting for a response...
     </div>
     <div
