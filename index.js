@@ -68,7 +68,7 @@ const questionBlocks = (id, text) => [
 ];
 
 const resolvedBlocks = (text, label) => [
-  { type: "section", text: { type: "mrkdwn", text: text, emoji: true } },
+  { type: "section", text: { type: "mrkdwn", text: toSlackText(text) } },
   { type: "context", elements: [{ type: "plain_text", text: label }] },
 ];
 
@@ -165,7 +165,7 @@ api.post("/ask", async (req, res) => {
       .json({ error: "question must be a string, 1-280 chars" });
   }
 
-  question = `<!subteam^${process.env.PING_GROUP_ID}> ${question}`;
+  question = `<!subteam^${process.env.PING_GROUP_ID}|ask-a-human> ${question}`;
 
   const ttl = Math.min(Math.max(Number(timeout) || 60, 5), 600);
   const id = crypto.randomUUID().slice(0, 8);
