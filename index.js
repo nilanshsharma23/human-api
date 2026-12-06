@@ -39,9 +39,7 @@ function toSlackText(s) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/&lt;@([UW][A-Z0-9]+)&gt;/g, "<@$1>")
-    .replace(/&lt;!subteam\^(S[A-Z0-9]+)&gt;/g, (match, id) =>
-      ALLOWED_GROUPS.has(id) ? `<!subteam^${id}>` : match,
-    );
+    .replace(/&lt;!subteam\^(S[A-Z0-9]+)&gt;/g, "<!subteam^$1>");
 }
 
 const questionBlocks = (id, text) => [
