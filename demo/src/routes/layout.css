@@ -1,8 +1,9 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
 
 @font-face {
     font-family: "Zarathustra";
-    src: url('./fonts/zarathustra.otf');
+    src: url('/fonts/zarathustra.otf');
 }
 
 @font-face {

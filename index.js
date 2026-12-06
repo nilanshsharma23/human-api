@@ -34,7 +34,7 @@ const app = new App({
 });
 
 const questionBlocks = (id, text) => [
-  { type: "section", text: { type: "plain_text", text: text, emoji: true } },
+  { type: "section", text: { type: "mrkdwn", text: text, emoji: true } },
   {
     type: "actions",
     elements: [
@@ -57,8 +57,8 @@ const questionBlocks = (id, text) => [
 ];
 
 const resolvedBlocks = (text, label) => [
-  { type: "section", text: { type: "plain_text", text: text, emoji: true } },
-  { type: "context", elements: [{ type: "mrkdwn", text: label }] },
+  { type: "section", text: { type: "mrkdwn", text: text, emoji: true } },
+  { type: "context", elements: [{ type: "plain_text", text: label }] },
 ];
 
 app.action(/^answer_(yes|no)$/, async ({ ack, body, action, client }) => {
@@ -142,7 +142,7 @@ const publicQuestion = (q) => ({
 api.get("/health", (_, res) => res.json({ ok: true }));
 
 api.post("/ask", async (req, res) => {
-  const { question, timeout = 60 } = req.body ?? {};
+  let { question, timeout = 60 } = req.body ?? {};
 
   if (
     typeof question !== "string" ||
@@ -154,10 +154,14 @@ api.post("/ask", async (req, res) => {
       .json({ error: "question must be a string, 1-280 chars" });
   }
 
+  question = `<!subteam^${process.env.PING_GROUP_ID}> ${question}`;
+
   const ttl = Math.min(Math.max(Number(timeout) || 60, 5), 600);
   const id = crypto.randomUUID().slice(0, 8);
 
   try {
+    console.log(process.env.PING_GROUP_ID);
+
     const msg = await app.client.chat.postMessage({
       channel: process.env.SLACK_CHANNEL_ID,
       text: question,
