@@ -33,8 +33,19 @@ const app = new App({
   socketMode: true,
 });
 
+function toSlackText(s) {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/&lt;@([UW][A-Z0-9]+)&gt;/g, "<@$1>");
+}
+
 const questionBlocks = (id, text) => [
-  { type: "section", text: { type: "mrkdwn", text: text, emoji: true } },
+  {
+    type: "section",
+    text: { type: "mrkdwn", text: toSlackText(text), emoji: true },
+  },
   {
     type: "actions",
     elements: [
