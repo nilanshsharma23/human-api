@@ -69,7 +69,7 @@ const questionBlocks = (id, text) => [
 
 const resolvedBlocks = (text, label) => [
   { type: "section", text: { type: "mrkdwn", text: toSlackText(text) } },
-  { type: "context", elements: [{ type: "plain_text", text: label }] },
+  { type: "context", elements: [{ type: "mrkdwn", text: toSlackText(label) }] },
 ];
 
 app.action(/^answer_(yes|no)$/, async ({ ack, body, action, client }) => {
