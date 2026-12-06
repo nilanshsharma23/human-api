@@ -44,7 +44,7 @@ function toSlackText(s) {
 const questionBlocks = (id, text) => [
   {
     type: "section",
-    text: { type: "mrkdwn", text: toSlackText(text), emoji: true },
+    text: { type: "mrkdwn", text: toSlackText(text) },
   },
   {
     type: "actions",
