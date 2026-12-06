@@ -168,7 +168,7 @@ api.post("/ask", async (req, res) => {
       .json({ error: "question must be a string, 1-280 chars" });
   }
 
-  question = `<!subteam^${process.env.PING_GROUP_ID}|ask-a-human> ${question}`;
+  question = `<!subteam^${process.env.PING_GROUP_ID}> ${question}`;
 
   const ttl = Math.min(Math.max(Number(timeout) || 60, 5), 600);
   const id = crypto.randomUUID().slice(0, 8);
