@@ -186,7 +186,7 @@
 			<div class="inline gap-2 text-lg">
 				<div class="font-title font-bold">Step 2:</div>
 				An question is sent to
-				<code class="bg-hc-surface-hover">#human-api</code> on the Hack Club slack.
+				<code class="bg-hc-surface-hover">#better-human-api</code> on the Hack Club slack.
 			</div>
 			<!-- <img src="image" class="rounded-md" alt="" /> -->
 		</div>
